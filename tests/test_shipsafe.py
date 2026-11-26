@@ -52,9 +52,8 @@ class FakeClient:
         halt = SimpleNamespace(enabled=bool(self.halted), value=self.halted, variant=None)
         return FakeFlags({"search_layout": self.flag, "shipsafe_halt": halt})
 
-    def get_experiment_flag(self, name, identifier):
+    def track_exposure_event(self, name, identifier, value, metadata=None):
         self.exposures.append(identifier)
-        return self.flag
 
     def track_event(self, *a, **k): pass
     def close(self): pass

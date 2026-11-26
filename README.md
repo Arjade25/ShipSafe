@@ -21,8 +21,9 @@ Built for Toggle Wars, the WeMakeDevs × Flagsmith hackathon (Track 01: Test Som
 ## How Flagsmith is used
 
 1. **Assignment.** Each visitor has a cookie id used as the Flagsmith identity. The app
-   calls `get_experiment_flag("search_layout", identifier=...)`, which assigns the variant
-   and records the exposure in one call.
+   makes one `get_identity_flags` call per visit, reads both flags from it, and records the
+   exposure with `track_exposure_event` (the same thing `get_experiment_flag` does, minus a
+   second API request, and skipped when the guardrail has halted the variant).
 2. **Conversion.** A click on a result calls `track_event("result_click", identifier=...)`.
 3. **Guardrail kill switch.** A second, boolean flag `shipsafe_halt` lists halted variants.
    The guardrail service turns it on through the Admin API when a variant breaches its
