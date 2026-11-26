@@ -108,6 +108,11 @@ async def set_fault(layout: str, error_rate: float = 0.0, extra_ms: float = 0.0)
     return {"faults": faults}
 
 
+@app.get("/favicon.ico")
+async def favicon():
+    return Response(status_code=204)
+
+
 @app.get("/healthz")
 async def healthz():
     return Response("ok")
