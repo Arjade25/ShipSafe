@@ -97,16 +97,18 @@ off in Flagsmith and clear its value.
 
 ## Results
 
-First batch (night of Nov 26 to 27, 2026, simulated traffic):
+Two batches of simulated traffic, the night of Nov 26 and the morning of Nov 27, 2026:
 
 | Layout | Exposures | Clicked a result |
 |---|---|---|
-| list (control) | 1,511 | 29.3% |
-| grid | 944 | 36.0% |
+| list (control) | 3,052 | 28.9% |
+| grid | 2,486 | 35.1% |
 
-Flagsmith reports grid at **+22.8% lift** with **>99% chance to be best**
-(95% credible interval +8.6% to +37.1%). The simulator's built-in difference is +20%,
-so the experiment recovered the true effect from events alone.
+Flagsmith reports grid at **+21.7% lift** with **>99% chance to be best**
+(95% credible interval +12.3% to +31.0%), over 5,538 enrolled visitors. The simulator's
+built-in difference is +20%, so the experiment recovered the true effect from events alone.
+In the second batch, run with the fixed guardrail, both layouts received an even share of
+traffic (1,541 vs 1,542 new exposures) and nothing was halted.
 
 Two things we learned:
 
