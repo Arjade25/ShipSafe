@@ -57,7 +57,7 @@ Built for Toggle Wars, the WeMakeDevs × Flagsmith hackathon (Track 01: Test Som
 Requires Python 3.11+.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 cp .env.example .env   # then fill it in, see below
 ```
@@ -91,6 +91,32 @@ curl -X POST 'localhost:8000/admin/fault?layout=grid&error_rate=0.2'   # break t
 # guardrail logs "HALTING grid", shipsafe_halt turns on in Flagsmith, visitors get list
 curl -X POST 'localhost:8000/admin/fault?layout=grid'                  # clear the fault
 ```
+
+On Windows PowerShell use `curl.exe` instead of `curl`. To un-halt, turn `shipsafe_halt`
+off in Flagsmith and clear its value.
+
+## Results
+
+First batch (night of Nov 26 to 27, 2026, simulated traffic):
+
+| Layout | Exposures | Clicked a result |
+|---|---|---|
+| list (control) | 1,511 | 29.3% |
+| grid | 944 | 36.0% |
+
+Flagsmith reports grid at **+22.8% lift** with **>99% chance to be best**
+(95% credible interval +8.6% to +37.1%). The simulator's built-in difference is +20%,
+so the experiment recovered the true effect from events alone.
+
+Two things we learned:
+
+- **Early results exaggerate.** At 245 visitors Flagsmith showed +81% (interval +9.7% to
+  +153%). Waiting for more data brought it down to the real effect.
+- **The guardrail fired on a false alarm, and we fixed it.** At visitor ~1,900 it halted grid
+  for `p95 836ms > 800ms`. The page timing included the Flagsmith round trip, which is the
+  same for every variant. Now only the variant's own work is timed, and a variant must breach
+  on 3 checks in a row before it is halted. Halted visitors are never counted as exposed,
+  which is why grid has fewer exposures but the comparison stays valid.
 
 ## Tests
 
