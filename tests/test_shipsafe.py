@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from flagsmith.models import DefaultFlag
 
-from guardrail.guardrail import Thresholds, find_breaches
+from guardrail.guardrail import BreachTracker, Thresholds, find_breaches
 from shipsafe.flags import FlagService
 from shipsafe.metrics import VariantMetrics
 
@@ -77,3 +77,12 @@ def test_control_is_never_halted():
     c = FakeClient("list", halted="list")
     assert FlagService(client=c).assign("u1").layout == "list"
     assert c.exposures == ["u1"]
+
+
+def test_single_blip_does_not_halt():
+    t = BreachTracker(needed=3)
+    assert t.update({"grid": "slow"}) == {}
+    assert t.update({}) == {}  # recovered, streak resets
+    assert t.update({"grid": "slow"}) == {}
+    assert t.update({"grid": "slow"}) == {}
+    assert "3 checks in a row" in t.update({"grid": "slow"})["grid"]

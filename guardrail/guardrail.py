@@ -31,6 +31,9 @@ class Thresholds:
     max_error_rate: float = float(os.getenv("GUARDRAIL_MAX_ERROR_RATE", "0.05"))
     max_p95_ms: float = float(os.getenv("GUARDRAIL_MAX_P95_MS", "800"))
     min_requests: int = int(os.getenv("GUARDRAIL_MIN_REQUESTS", "50"))
+    # A variant must breach on this many checks in a row before it is halted,
+    # so a single slow blip does not end a healthy variant.
+    consecutive: int = int(os.getenv("GUARDRAIL_CONSECUTIVE", "3"))
 
 
 def find_breaches(variants: dict[str, dict], control: str, t: Thresholds) -> dict[str, str]:
@@ -44,6 +47,26 @@ def find_breaches(variants: dict[str, dict], control: str, t: Thresholds) -> dic
         elif m["p95_ms"] > t.max_p95_ms:
             breaches[name] = f"p95 {m['p95_ms']:.0f}ms > {t.max_p95_ms:.0f}ms"
     return breaches
+
+
+class BreachTracker:
+    """Counts consecutive breaching checks per variant."""
+
+    def __init__(self, needed: int):
+        self.needed = needed
+        self.streak: dict[str, int] = {}
+
+    def update(self, breaches: dict[str, str]) -> dict[str, str]:
+        """Return the breaches that have now lasted long enough to act on."""
+        for v in list(self.streak):
+            if v not in breaches:
+                del self.streak[v]
+        ready = {}
+        for v, reason in breaches.items():
+            self.streak[v] = self.streak.get(v, 0) + 1
+            if self.streak[v] >= self.needed:
+                ready[v] = f"{reason} on {self.streak[v]} checks in a row"
+        return ready
 
 
 class FlagsmithHalt:
@@ -80,12 +103,17 @@ def run(app_url: str, control: str, interval: float, dry_run: bool) -> None:
             os.environ["GUARDRAIL_FEATURE_ID"],
         )
     halted: set[str] = halt.current() if halt else set()
+    tracker = BreachTracker(t.consecutive)
     log.info("watching %s (control=%s, thresholds=%s, halted=%s)", app_url, control, t, halted or "none")
     with httpx.Client(timeout=5) as http:
         while True:
             try:
                 variants = http.get(f"{app_url.rstrip('/')}/metrics").json()["variants"]
-                for variant, reason in find_breaches(variants, control, t).items():
+                breaches = find_breaches(variants, control, t)
+                for variant, reason in breaches.items():
+                    if variant not in halted:
+                        log.info("breach %s: %s (%d/%d)", variant, reason, tracker.streak.get(variant, 0) + 1, t.consecutive)
+                for variant, reason in tracker.update(breaches).items():
                     if variant in halted:
                         continue
                     log.warning("HALTING %s: %s", variant, reason)

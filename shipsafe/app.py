@@ -57,8 +57,10 @@ async def _apply_fault(layout: str) -> None:
 @app.get("/search", response_class=HTMLResponse)
 async def search(request: Request, q: str = "", visitor_id: str | None = Cookie(default=None)):
     vid = _visitor(visitor_id)
-    started = time.perf_counter()
     a = await asyncio.to_thread(flags.assign, vid)
+    # Time only the variant's own work. Flag evaluation latency is the same for
+    # every variant and would otherwise make the guardrail blame the variant.
+    started = time.perf_counter()
     error = False
     try:
         await _apply_fault(a.layout)
